@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gerador de hosts_prova.txt</title>
+<style>
+:root{--bg:#f4f6fa;--card:#fff;--tx:#1b2430;--mut:#667085;--bd:#d9dee7;--pri:#2563eb;--prih:#1d4ed8;--red:#dc2626;--chip:#eef2ff}
+@media(prefers-color-scheme:dark){:root{--bg:#0f141b;--card:#18202a;--tx:#e6ebf2;--mut:#93a0b2;--bd:#2b3644;--pri:#3b82f6;--prih:#2563eb;--red:#f87171;--chip:#223049}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:20px}
+h1{font-size:22px;margin:0 0 4px}.sub{color:var(--mut);margin:0 0 18px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:800px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:16px}
+h2{font-size:16px;margin:0 0 10px}
+label{display:block;font-size:13px;color:var(--mut);margin:8px 0 4px}
+input[type=text],select,textarea{width:100%;padding:9px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+textarea{min-height:110px;resize:vertical;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.chk{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--tx);margin:10px 0 0}
+button{border:0;border-radius:8px;padding:9px 14px;font:inherit;font-weight:600;cursor:pointer;background:var(--pri);color:#fff}
+button:hover{background:var(--prih)}
+button.sec{background:transparent;color:var(--tx);border:1px solid var(--bd)}
+button.sec:hover{background:var(--chip)}
+button.del{background:transparent;color:var(--red);border:1px solid var(--bd)}
+#msg{min-height:20px;font-size:14px;margin-top:8px;color:var(--mut)}
+.cat{border:1px solid var(--bd);border-radius:10px;padding:10px;margin-top:10px}
+.cat h3{margin:0 0 8px;font-size:14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.cat h3 small{color:var(--mut);font-weight:400}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:var(--chip);border-radius:999px;padding:3px 4px 3px 10px;font-size:13px;display:flex;align-items:center;gap:4px}
+.chip b{cursor:pointer;color:var(--red);padding:0 6px;font-weight:700}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.tools input{max-width:260px}
+pre{background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:10px;max-height:320px;overflow:auto;font-size:12px;margin:10px 0 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Gerador de hosts_prova.txt</h1>
+<p class="sub">Adicione sites um a um ou importe listas em TXT. Tudo é organizado por categoria, sem duplicados, e exportado em formato <code>0.0.0.0 dominio</code>.</p>
+
+<div class="grid">
+  <div class="card">
+    <h2>1. Adicionar um site</h2>
+    <label for="site">Site ou URL (ex.: chatgpt.com ou https://www.site.com/pagina)</label>
+    <input type="text" id="site" placeholder="exemplo.com" autocomplete="off">
+    <label for="cat">Categoria</label>
+    <select id="cat"></select>
+    <div class="row"><button id="addBtn">Adicionar</button><button class="sec" id="newCat">+ Nova categoria</button></div>
+    <div class="row" id="ncRow" hidden><input type="text" id="ncName" placeholder="Nome da categoria" style="max-width:260px"><button id="ncOk">Criar</button></div>
+  </div>
+  <div class="card">
+    <h2>2. Importar lista (TXT)</h2>
+    <label for="file">Arquivo .txt (um site por linha, ou um hosts já pronto)</label>
+    <input type="file" id="file" accept=".txt,.hosts,text/plain" multiple>
+    <label for="paste">...ou cole a lista aqui</label>
+    <textarea id="paste" placeholder="site1.com&#10;site2.com.br&#10;0.0.0.0 site3.com"></textarea>
+    <div class="row"><button id="impBtn">Importar texto colado</button></div>
+    <p style="font-size:12px;color:var(--mut);margin:8px 0 0">Arquivos importados vão para a categoria selecionada. Se o TXT já tiver cabeçalhos no formato <code># ===== / # NOME / # =====</code>, as categorias são recriadas sozinhas.</p>
+  </div>
+</div>
+
+<div class="card" style="padding-top:12px">
+  <label class="chk" style="margin:0 0 4px"><input type="checkbox" id="www" checked> Adicionar também a versão <b>www.</b> automaticamente</label>
+  <div id="msg"></div>
+</div>
+
+<div class="card">
+  <div class="tools">
+    <h2 style="margin:0">3. Lista organizada <span id="total" style="color:var(--mut);font-weight:400"></span></h2>
+    <input type="text" id="filtro" placeholder="Filtrar sites...">
+  </div>
+  <div id="lista"></div>
+</div>
+
+<div class="card">
+  <h2>4. Gerar arquivo</h2>
+  <div class="row" style="margin-top:0">
+    <button id="dl">⬇ Baixar hosts_prova.txt</button>
+    <button class="sec" id="cp">Copiar</button>
+    <button class="sec" id="pv">Ver prévia</button>
+    <button class="del" id="clr">Limpar tudo</button>
+  </div>
+  <pre id="out" hidden></pre>
+</div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id), KEY='hostsGenProva';
+const RE=/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/;
+const BASE=['INTELIGÊNCIA ARTIFICIAL / CHATBOTS','BUSCADORES','ENCICLOPÉDIAS / SITES ESCOLARES','RESPOSTAS / TAREFAS','MATEMÁTICA / RESOLVEDORES','TRADUTORES / DICIONÁRIOS','PARÁFRASE / REDAÇÃO POR IA','CÓDIGO / PROGRAMAÇÃO','BLOCOS DE NOTAS / PASTEBIN','ARMAZENAMENTO / COMPARTILHAMENTO','E-MAIL','REDES SOCIAIS / MENSAGERIA','STREAMING / VÍDEOS / MÚSICA','JOGOS ONLINE','ACESSO REMOTO','PROXY / WEB PROXY','VPN / TÚNEIS','DNS / DOH','OUTROS'];
+let data={};
+
+function save(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
+function load(){try{data=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){data={}}
+  if(!Object.keys(data).length)BASE.forEach(c=>data[c]=[])}
+const msg=(t,err)=>{$('msg').textContent=t;$('msg').style.color=err?'var(--red)':'var(--mut)'};
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function clean(raw){
+  let s=raw.split('#')[0].trim().toLowerCase(); if(!s)return null;
+  const t=s.split(/\s+/);
+  s=(/^(0\.0\.0\.0|127\.0\.0\.1|::1)$/.test(t[0])&&t[1])?t[1]:t[0];
+  s=s.replace(/^[a-z][a-z0-9+.-]*:\/\//,'').replace(/^[^@\/]*@/,'').split(/[\/?:]/)[0].replace(/\.$/,'');
+  return RE.test(s)?s:null;
+}
+const has=d=>Object.values(data).some(a=>a.includes(d));
+function add(d,cat,www){
+  const l=[d]; if(www&&!d.startsWith('www.'))l.push('www.'+d);
+  data[cat]=data[cat]||[]; let n=0;
+  l.forEach(x=>{if(!has(x)){data[cat].push(x);n++}}); return n;
+}
+function importText(txt,defCat,www){
+  let cat=defCat,hdr=false,named=false,added=0,dup=0,inv=0;
+  txt.split(/\r?\n/).forEach(line=>{
+    const l=line.trim(); if(!l)return;
+    if(/^#\s*={3,}/.test(l)){hdr=!hdr;named=false;return}
+    if(l.startsWith('#')){
+      if(hdr&&!named){const n=l.replace(/^#\s*/,'').trim(); if(n){cat=n.toUpperCase();named=true}}
+      return;
+    }
+    const d=clean(l); if(!d){inv++;return}
+    const n=add(d,cat,www); n?added+=n:dup++;
+  });
+  return {added,dup,inv};
+}
+
+function render(){
+  const f=$('filtro').value.trim().toLowerCase(), box=$('lista'); box.innerHTML='';
+  let total=0;
+  Object.keys(data).forEach(c=>total+=data[c].length);
+  $('total').textContent='— '+total+' sites em '+Object.keys(data).filter(c=>data[c].length).length+' categorias';
+  const sel=$('cat'), cur=sel.value; sel.innerHTML=Object.keys(data).map(c=>`<option>${esc(c)}</option>`).join(''); if(cur&&data[cur])sel.value=cur;
+  Object.keys(data).forEach(c=>{
+    const items=data[c].filter(d=>!f||d.includes(f)); if(f&&!items.length)return;
+    const div=document.createElement('div'); div.className='cat';
+    div.innerHTML=`<h3><span>${esc(c)} <small>(${data[c].length})</small></span><button class="del" data-cat="${esc(c)}" data-act="delcat">Excluir categoria</button></h3><div class="chips">${items.map(d=>`<span class="chip">${d}<b data-cat="${esc(c)}" data-d="${d}" data-act="del" title="Remover">×</b></span>`).join('')||'<small style="color:var(--mut)">(vazia)</small>'}</div>`;
+    box.appendChild(div);
+  });
+}
+
+function build(){
+  const now=new Date().toLocaleDateString('pt-BR'), all=Object.values(data).flat().length;
+  let o=`# =====================================================================\n# BLOQUEIOS - LABORATORIO DE INFORMATICA (MODO PROVA)\n# Gerado em ${now}\n# Formato 0.0.0.0 (falha na hora). O hosts NAO aceita curingas.\n# Apos aplicar: ipconfig /flushdns e reinicie os navegadores.\n# =====================================================================\n\n# localhost name resolution is handled within DNS itself.\n#   127.0.0.1       localhost\n#   ::1             localhost\n`;
+  Object.keys(data).forEach(c=>{
+    if(!data[c].length)return;
+    o+=`\n# ==========================================\n# ${c}\n# ==========================================\n\n`+data[c].map(d=>'0.0.0.0 '+d).join('\n')+'\n';
+  });
+  return o+`\n# Total de dominios bloqueados: ${all}\n`;
+}
+
+$('addBtn').onclick=()=>{
+  const d=clean($('site').value);
+  if(!d)return msg('Site inválido. Exemplo: exemplo.com',true);
+  const n=add(d,$('cat').value,$('www').checked);
+  msg(n?`Adicionado: ${d} (${n} entrada${n>1?'s':''}).`:`${d} já estava na lista.`,!n);
+  $('site').value='';$('site').focus();save();render();
+};
+$('site').onkeydown=e=>{if(e.key==='Enter')$('addBtn').click()};
+$('newCat').onclick=()=>{$('ncRow').hidden=!$('ncRow').hidden;$('ncName').focus()};
+$('ncOk').onclick=()=>{
+  const n=$('ncName').value.trim().toUpperCase();
+  if(!n)return msg('Digite o nome da categoria.',true);
+  data[n]=data[n]||[];$('ncName').value='';$('ncRow').hidden=true;save();render();$('cat').value=n;msg('Categoria criada: '+n);
+};
+$('ncName').onkeydown=e=>{if(e.key==='Enter')$('ncOk').click()};
+$('impBtn').onclick=()=>{
+  const t=$('paste').value; if(!t.trim())return msg('Cole uma lista primeiro.',true);
+  const r=importText(t,$('cat').value,$('www').checked);
+  msg(`Importados: ${r.added} • duplicados ignorados: ${r.dup} • linhas inválidas: ${r.inv}`);
+  $('paste').value='';save();render();
+};
+$('file').onchange=async e=>{
+  let A=0,D=0,I=0;
+  for(const f of e.target.files){const r=importText(await f.text(),$('cat').value,$('www').checked);A+=r.added;D+=r.dup;I+=r.inv}
+  msg(`${e.target.files.length} arquivo(s): ${A} importados • ${D} duplicados ignorados • ${I} linhas inválidas`);
+  e.target.value='';save();render();
+};
+$('lista').onclick=e=>{
+  const a=e.target.dataset.act; if(!a)return; const c=e.target.dataset.cat;
+  if(a==='del')data[c]=data[c].filter(x=>x!==e.target.dataset.d);
+  if(a==='delcat'){
+    if(!e.target.dataset.armed){e.target.dataset.armed='1';e.target.textContent='Clique de novo para confirmar';return}
+    delete data[c];
+  }
+  save();render();
+};
+$('filtro').oninput=render;
+$('pv').onclick=()=>{$('out').hidden=!$('out').hidden;$('out').textContent=build()};
+$('cp').onclick=async()=>{try{await navigator.clipboard.writeText(build());msg('Copiado para a área de transferência.')}catch(e){msg('Não foi possível copiar. Use a prévia.',true)}};
+let DL=null;
+(async()=>{try{DL=await window.claude.use('downloads')}catch(e){DL=null}if(!DL){$('dl').hidden=true;msg('Download indisponível aqui: use Copiar ou Ver prévia.')}})();
+$('dl').onclick=async()=>{
+  if(!DL)return;
+  try{await DL.save({filename:'hosts_prova.txt',data:build().replace(/\n/g,'\r\n')});msg('hosts_prova.txt gerado.')}
+  catch(e){msg(e&&e.code==='declined'?'Download cancelado.':'Não foi possível baixar. Use Copiar ou Ver prévia.',true)}
+};
+$('clr').onclick=()=>{
+  if(!$('clr').dataset.armed){$('clr').dataset.armed='1';$('clr').textContent='Clique de novo para apagar tudo';return}
+  $('clr').dataset.armed='';$('clr').textContent='Limpar tudo';
+  data={};BASE.forEach(c=>data[c]=[]);save();render();msg('Lista limpa.');
+};
+
+load();render();
+</script>
+</body>
+</html>
