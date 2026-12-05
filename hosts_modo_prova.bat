@@ -1,5 +1,8 @@
 @echo off
 setlocal EnableDelayedExpansion
+set "ERR=0"
+set "AUTO="
+if not "%~1"=="" set "AUTO=1"
 title Modo Prova - Controle do arquivo HOSTS
 
 rem ============================================================
@@ -24,7 +27,7 @@ if %errorlevel% neq 0 (
     echo [ERRO] Execute este arquivo como ADMINISTRADOR.
     echo        Clique com o botao direito ^> Executar como administrador.
     echo.
-    pause
+    if not defined AUTO pause
     exit /b 1
 )
 
@@ -63,7 +66,8 @@ if not exist "%PROVA%" (
     echo        Salve o arquivo de bloqueios com o nome hosts_prova.txt
     echo        na mesma pasta deste .bat.
     echo.
-    pause
+    if not defined AUTO pause
+    set "ERR=1"
     goto FIM
 )
 
@@ -76,7 +80,8 @@ if exist "%BACKUP%" (
     copy /y "%HOSTS%" "%BACKUP%" >nul
     if errorlevel 1 (
         echo [ERRO] Falha ao criar o backup. Abortado, hosts nao foi alterado.
-        pause
+        if not defined AUTO pause
+        set "ERR=1"
         goto FIM
     )
     echo [OK] Backup criado: %BACKUP%
@@ -86,7 +91,8 @@ attrib -r -s -h "%HOSTS%" >nul 2>&1
 copy /y "%PROVA%" "%HOSTS%" >nul
 if errorlevel 1 (
     echo [ERRO] Falha ao gravar o novo hosts.
-    pause
+    if not defined AUTO pause
+    set "ERR=1"
     goto FIM
 )
 
@@ -96,7 +102,7 @@ echo      Reinicie os navegadores para valer.
 echo %date% %time% - ATIVADO  >> "%LOG%"
 echo.
 if /i "%~1"=="ativar" goto FIM
-pause
+if not defined AUTO pause
 goto MENU
 
 :RESTAURAR
@@ -105,7 +111,8 @@ if exist "%BACKUP%" (
     copy /y "%BACKUP%" "%HOSTS%" >nul
     if errorlevel 1 (
         echo [ERRO] Falha ao restaurar a partir do backup.
-        pause
+        if not defined AUTO pause
+        set "ERR=1"
         goto FIM
     )
     del /f /q "%BACKUP%" >nul 2>&1
@@ -121,7 +128,7 @@ echo [OK] Cache DNS limpo. Reinicie os navegadores.
 echo %date% %time% - RESTAURADO >> "%LOG%"
 echo.
 if /i "%~1"=="restaurar" goto FIM
-pause
+if not defined AUTO pause
 goto MENU
 
 :VER
@@ -130,7 +137,7 @@ echo ===== %HOSTS% =====
 echo.
 more "%HOSTS%"
 echo.
-pause
+if not defined AUTO pause
 goto MENU
 
 rem ------------------------------------------------------------
@@ -164,5 +171,4 @@ attrib -r -s -h "%HOSTS%" >nul 2>&1
 exit /b 0
 
 :FIM
-endlocal
-exit /b 0
+endlocal & exit /b %ERR%
